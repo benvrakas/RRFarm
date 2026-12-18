@@ -8,6 +8,7 @@ Tools and files for a small farm of RepRapFirmware Ender 3s (Fly E3 boards, WiFi
 |---|---|
 | `app/` | RRFarm web app: dashboard, file push, firmware push, and the local DWC proxy |
 | `config.json` | Your printer list (name, IP, password, local DWC port) and folder settings. Not in git: copy `config.example.json` to `config.json` and edit it. Until you do, the app uses the example. |
+| `secrets/` | Not in git. `runonce.g` with your real WiFi `M587` line; the flasher stages it before a WiFi module update |
 | `firmware/<board>/sd/` | Mirror of a printer's SD card for that board (`firmware.bin`, `firmware/`, `sys/`, `www/`, …) |
 | `firmware/<board>/plugins/` | DWC plugin zips (installed through DWC, not pushed by RRFarm) |
 | `hardware/ender-3/cad/` | Inventor project, mods, STLs (local only; published in [V-Labs-Ender-3](https://github.com/benvrakas/V-Labs-Ender-3)) |
@@ -46,7 +47,16 @@ What it does: checks the printer is idle and that the package matches the board
 (`firmware_e3pro3_f4.bin` vs the board's `firmwareFileName`), uploads with CRC checks and
 retries, removes stale DWC files, runs `M997 S0 P"firmware_<board>.bin"` and waits for the
 reboot, then `M997 S1` for the WiFi module, and confirms the new versions. It never pushes
-`sys/` (config.g etc. are per-printer); back those up first (see `backups/`).
+`sys/` (config.g etc. are per-printer); back those up first:
+
+```
+.venv\Scripts\python -m app.backup p3 pre-3.6.4
+```
+
+If `secrets/runonce.g` exists, the flasher copies it to `0:/sys/runonce.g` just before
+`M997 S1`. Should the reflashed WiFi module forget its networks (likely when going from
+WiFi 1.x to 2.x or later), power-cycle the printer: runonce.g re-adds the network and the
+printer rejoins. If the printer comes back by itself, the flasher deletes the file again.
 
 ## Public repo (github.com/benvrakas/V-Labs-Ender-3)
 
@@ -74,3 +84,9 @@ port per printer (`dwc_port` in `config.json`):
 - VLE3 MAD 2 → <http://localhost:8102>
 
 Keep the local `www` the same DWC version as the printers (currently 3.6.4).
+
+## Licence
+
+RRFarm's own code is MIT licensed (see `LICENSE`). The files under `firmware/` are
+third-party: RepRapFirmware and Duet Web Control are GPL-3.0
+(<https://github.com/gloomyandy/RepRapFirmware>, <https://github.com/Duet3D/DuetWebControl>).

@@ -5,7 +5,11 @@ Order follows TeamGloomy's procedure for the STM32 port:
   2. upload the selected files (CRC-checked, retried)
   3. www: remove stale DWC files that the new index no longer references
   4. main board: ``M997 S0 P"firmware_<board>.bin"`` -> wait for reboot -> verify version
-  5. WiFi module: ``M997 S1`` -> wait for the network to return -> verify version
+  5. WiFi module: ``M997 S1`` -> wait for the network to return -> verify version.
+     If a ``runonce.g`` is given (the CLI uses ``secrets/runonce.g``), it is put in
+     ``0:/sys/`` first: if the reflashed module forgets its stored networks (seen
+     going from WiFi 1.x to 2.x+), a power cycle runs it and the printer rejoins.
+     When the printer comes back by itself the file is removed again.
 
 The ``sys`` category is never flashed from here: config.g etc. are per-printer.
 
@@ -26,6 +30,7 @@ import httpx
 from . import firmware_package as fwp
 from .printer_client import Printer, PrinterClient, PrinterError
 
+RUNONCE = "0:/sys/runonce.g"
 BUSY_STATES = {"processing", "paused", "pausing", "resuming", "simulating", "busy", "updating"}
 
 
@@ -73,6 +78,7 @@ async def flash_printer(
     pkg: fwp.FirmwarePackage,
     categories: set[str],
     log: Callable[[str], None] = print,
+    wifi_runonce: bytes | None = None,
 ) -> dict:
     categories = set(categories) - {"sys"}
     result: dict = {"ok": False, "uploaded": [], "deleted": [], "commands": [], "error": None}
@@ -143,6 +149,15 @@ async def flash_printer(
 
         # 5. WiFi module ----------------------------------------------------
         if "wifi" in categories:
+            staged = False
+            if wifi_runonce:
+                async with PrinterClient(printer) as c:
+                    if await c.exists(RUNONCE):
+                        log(f"  {RUNONCE} already on the printer; leaving it, not staging ours")
+                    else:
+                        await c.upload(RUNONCE, wifi_runonce)
+                        staged = True
+                        log(f"  staged {RUNONCE} (rejoins WiFi on next power-up if the module forgets it)")
             cmd = pkg.wifi_command()
             log(f"  {cmd}  (network drops while the module is reflashed)")
             await _send_gcode(printer, cmd)
@@ -150,9 +165,15 @@ async def flash_printer(
             await _wait_offline(printer, 60)
             if not await _wait_online(printer, 420):
                 raise PrinterError(
-                    "printer not back on the network 7 min after WiFi update; check its "
-                    "screen/USB (M552, M587)"
+                    "printer not back on the network 7 min after WiFi update; "
+                    + ("power-cycle it so the staged runonce.g re-adds the network"
+                       if staged else "check its screen/USB (M552, M587)")
                 )
+            if staged:
+                async with PrinterClient(printer) as c:
+                    if await c.exists(RUNONCE):
+                        await c.delete(RUNONCE)
+                        log(f"  removed staged {RUNONCE} (not needed)")
             net = await _model(printer, "network")
             version = (net.get("interfaces") or [{}])[0].get("firmwareVersion")
             log(f"  WiFi module now {version}")
@@ -176,6 +197,8 @@ if __name__ == "__main__":
     pkg = fwp.scan_package(main.firmware_base_dir() / sys.argv[2])
     if printer is None or pkg is None:
         sys.exit("unknown printer or package")
-    res = asyncio.run(flash_printer(printer, pkg, set(sys.argv[3:])))
+    runonce = main.ROOT_DIR / "secrets" / "runonce.g"
+    wifi_runonce = runonce.read_bytes() if runonce.exists() else None
+    res = asyncio.run(flash_printer(printer, pkg, set(sys.argv[3:]), wifi_runonce=wifi_runonce))
     print(res)
     sys.exit(0 if res["ok"] else 1)

@@ -193,6 +193,17 @@ class PrinterClient:
                 paths.append(full)
         return paths
 
+    async def download(self, remote_path: str) -> bytes:
+        """Download a file from the SD card (rr_download), with retries."""
+        resp = await self._get("/rr_download", {"name": remote_path})
+        return resp.content
+
+    async def exists(self, remote_path: str) -> bool:
+        """True if ``remote_path`` is a file on the SD card."""
+        directory, _, name = remote_path.rpartition("/")
+        return any(e["name"].lower() == name.lower() and e["type"] == "f"
+                   for e in await self.filelist(directory))
+
     async def delete(self, remote_path: str) -> None:
         resp = await self._get("/rr_delete", {"name": remote_path})
         if resp.json().get("err", 0) != 0:

@@ -13,3 +13,5 @@ slicer/
 # Per-printer files with WiFi credentials / local IPs
 firmware/*/sd/sys/config.json
 firmware/*/sd/sys/dwc-settings.json
+# Working WiFi runonce.g and anything else with credentials
+secrets/
