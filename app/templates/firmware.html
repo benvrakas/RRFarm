@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% block title %}Firmware - RRFarm{% endblock %}
+{% block content %}
+<h2>Push Firmware</h2>
+<p class="hint">Select a firmware package, choose which components to flash, and the
+matching files are uploaded to each printer. The right <code>M997</code> update
+commands run automatically — Wi-Fi module first, then the main board (which
+reboots), last.</p>
+
+{% if not packages %}
+<div class="warn">No firmware packages found. Add a folder per board under
+<code>firmware/</code> containing an <code>sd/</code> folder that mirrors the
+printer's SD card, or set <code>firmware_packages_dir</code> in
+<code>config.json</code>.</div>
+{% else %}
+<form id="fw-form">
+  <fieldset>
+    <legend>Firmware package</legend>
+    {% for pkg in packages %}
+    <label class="check">
+      <input type="radio" name="package" value="{{ pkg.name }}" {% if loop.first %}checked{% endif %}>
+      {{ pkg.name }}
+      <span class="muted">
+        {% for cat, n in pkg.counts.items() %}{{ cat }}×{{ n }} {% endfor %}
+      </span>
+    </label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Components to flash</legend>
+    <label class="check"><input type="checkbox" name="categories" value="main" checked> Main board firmware <span class="muted">firmware_&lt;board&gt;.bin → M997 S0, waits for reboot</span></label>
+    <label class="check"><input type="checkbox" name="categories" value="wifi"> Wi-Fi module <span class="muted">WiFiModule_esp32.bin → M997 S1, after the main board</span></label>
+    <label class="check"><input type="checkbox" name="categories" value="www"> DWC web interface <span class="muted">www/</span></label>
+    <label class="check"><input type="checkbox" name="categories" value="iap"> IAP loader <span class="muted">stm32f4_iap*.bin</span></label>
+  </fieldset>
+
+  <fieldset>
+    <legend>Target printers</legend>
+    <label class="check"><input type="checkbox" id="select-all"> <strong>All</strong></label>
+    {% for p in printers %}
+    <label class="check"><input type="checkbox" name="printer_ids" value="{{ p.id }}"> {{ p.name }} <span class="muted">({{ p.host }})</span></label>
+    {% endfor %}
+  </fieldset>
+
+  <button type="submit" class="danger">Flash selected printers</button>
+</form>
+{% endif %}
+
+<div id="result" class="result"></div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/forms.js"></script>
+<script>
+wireSelectAll();
+wireForm('fw-form', '/api/firmware', renderFwResult, 'Flashing firmware — this can take a moment…');
+
+function renderFwResult(data) {
+  if (data.error) return `<div class="warn">${data.error}</div>`;
+  let html = '<h3>Results</h3>';
+  if (data.commands && data.commands.length)
+    html += `<p>Update commands sent: <code>${data.commands.join(' ; ')}</code></p>`;
+  html += '<ul class="results">';
+  for (const [id, r] of Object.entries(data.results)) {
+    const cls = r.ok ? 'ok' : 'fail';
+    const detail = r.ok
+      ? `uploaded ${r.uploaded.length} file(s), ran ${r.commands.length} command(s)`
+      : r.error;
+    html += `<li class="${cls}"><strong>${id}</strong>: ${detail}</li>`;
+  }
+  return html + '</ul>';
+}
+</script>
+{% endblock %}

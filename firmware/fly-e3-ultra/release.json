@@ -1,0 +1,9 @@
+{
+  "board": "Fly E3 Ultra (STM32H723, shortName e3ultra_h723)",
+  "rrf": "3.7.0",
+  "wifi": "3.1.0",
+  "dwc": "3.7.0",
+  "source": "https://github.com/gloomyandy/RepRapFirmware/releases/tag/v3.7.0 (STM32RepRapFirmwareWiFi.zip)",
+  "updated": "2026-11-21",
+  "notes": "3.7 changes: HTTP off by default (keep M586 P0 S1), PanelDue on serial is M575 P2 (was P1), moves outside M208 limits are errors. sys/config.json still says board fly_e3_prov3 (copied from the Pro v3 package) - check before use."
+}

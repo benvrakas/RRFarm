@@ -1,0 +1,23 @@
+# CAD and firmware are binary: no diffs, no line-ending conversion
+*.ipt binary
+*.iam binary
+*.ipj binary
+*.SLDPRT binary
+*.sldprt binary
+*.SLDASM binary
+*.SLDDRW binary
+*.step binary
+*.stp binary
+*.stl binary
+*.cfz binary
+*.bin binary
+*.gz binary
+*.zip binary
+*.png binary
+*.jpg binary
+*.JPG binary
+*.webp binary
+*.woff binary
+*.woff2 binary
+# RRF config files: keep LF so they read the same on every OS
+*.g text eol=lf

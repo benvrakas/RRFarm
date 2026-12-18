@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Push Files - RRFarm{% endblock %}
+{% block content %}
+<h2>Push Files to Printers</h2>
+<p class="hint">Upload macros or any files to multiple printers at once. They are
+written to the target directory on each printer's SD card via rr_upload.</p>
+
+<form id="push-form">
+  <fieldset>
+    <legend>Target printers</legend>
+    <label class="check"><input type="checkbox" id="select-all" checked> <strong>All</strong></label>
+    {% for p in printers %}
+    <label class="check"><input type="checkbox" name="printer_ids" value="{{ p.id }}" checked> {{ p.name }} <span class="muted">({{ p.host }})</span></label>
+    {% endfor %}
+  </fieldset>
+
+  <fieldset>
+    <legend>Destination</legend>
+    <label>Target directory
+      <input type="text" name="target_dir" value="0:/macros" required>
+    </label>
+    <p class="hint">Common: <code>0:/macros</code>, <code>0:/sys</code>, <code>0:/gcodes</code></p>
+  </fieldset>
+
+  <fieldset>
+    <legend>Files</legend>
+    <input type="file" name="files" multiple required>
+  </fieldset>
+
+  <button type="submit">Push to selected printers</button>
+</form>
+
+<div id="result" class="result"></div>
+{% endblock %}
+{% block scripts %}
+<script src="/static/forms.js"></script>
+<script>
+wireSelectAll();
+wireForm('push-form', '/api/push', renderPushResult);
+
+function renderPushResult(data) {
+  let html = '<h3>Results</h3><ul class="results">';
+  for (const [id, r] of Object.entries(data)) {
+    const cls = r.ok ? 'ok' : 'fail';
+    const detail = r.ok ? `uploaded ${r.uploaded.length} file(s)` : r.error;
+    html += `<li class="${cls}"><strong>${id}</strong>: ${detail}</li>`;
+  }
+  return html + '</ul>';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,15 @@
+.venv/
+__pycache__/
+*.pyc
+desktop.ini
+backups/
+dist/
+
+# Private: your printer list (copy config.example.json to config.json)
+config.json
+# Published separately in github.com/benvrakas/V-Labs-Ender-3
+hardware/
+slicer/
+# Per-printer files with WiFi credentials / local IPs
+firmware/*/sd/sys/config.json
+firmware/*/sd/sys/dwc-settings.json

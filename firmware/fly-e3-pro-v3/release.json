@@ -1,0 +1,9 @@
+{
+  "board": "Fly E3 Pro v3 (STM32F4, shortName e3pro3_f4)",
+  "rrf": "3.6.4",
+  "wifi": "3.1.2",
+  "dwc": "3.6.4",
+  "source": "https://github.com/gloomyandy/RepRapFirmware/releases/tag/v3.6.4 (STM32RepRapFirmwareWiFi.zip)",
+  "updated": "2026-11-21",
+  "notes": "sys/ is a template, not pushed by RRFarm. Per-printer configs are backed up under backups/."
+}

@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Dashboard - RRFarm{% endblock %}
+{% block content %}
+<h2>Printers</h2>
+<div class="grid" id="printer-grid">
+  {% for p in printers %}
+  <div class="card" id="card-{{ p.id }}" data-id="{{ p.id }}">
+    <div class="card-head">
+      <span class="name">{{ p.name }}</span>
+      <span class="badge" data-field="state">…</span>
+    </div>
+    <div class="host">{{ p.host }}
+      {% if p.id in dwc_ports %}
+      · <a href="http://{{ request.url.hostname }}:{{ dwc_ports[p.id] }}/" target="_blank" rel="noopener">Open DWC</a>
+      {% endif %}
+    </div>
+    <div class="row"><span>Job</span><span data-field="job">—</span></div>
+    <div class="progress"><div class="bar" data-field="bar"></div></div>
+    <div class="row"><span>Tool</span><span data-field="tool">—</span></div>
+    <div class="row"><span>Bed</span><span data-field="bed">—</span></div>
+    <div class="row"><span>Firmware</span><span data-field="fw">—</span></div>
+    <div class="err" data-field="err"></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+async function refresh() {
+  let data;
+  try {
+    data = await (await fetch('/api/status')).json();
+  } catch (e) { return; }
+  for (const [id, s] of Object.entries(data)) {
+    const card = document.getElementById('card-' + id);
+    if (!card) continue;
+    const f = (name) => card.querySelector(`[data-field="${name}"]`);
+    const badge = f('state');
+    if (!s.online) {
+      badge.textContent = 'offline';
+      badge.className = 'badge offline';
+      f('err').textContent = s.error || '';
+      card.classList.add('is-offline');
+      continue;
+    }
+    card.classList.remove('is-offline');
+    f('err').textContent = '';
+    badge.textContent = s.status || 'idle';
+    badge.className = 'badge ' + (s.status === 'processing' ? 'printing' : 'online');
+    f('job').textContent = s.job || '—';
+    f('tool').textContent = s.tool_temp != null ? s.tool_temp + ' °C' : '—';
+    f('bed').textContent = s.bed_temp != null ? s.bed_temp + ' °C' : '—';
+    f('fw').textContent = s.firmware || '—';
+    const bar = f('bar');
+    const pct = s.progress != null ? s.progress : 0;
+    bar.style.width = pct + '%';
+    bar.textContent = s.progress != null ? pct + '%' : '';
+  }
+}
+refresh();
+setInterval(refresh, 4000);
+</script>
+{% endblock %}

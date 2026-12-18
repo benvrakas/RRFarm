@@ -1,0 +1,8 @@
+{
+  "printers": [
+    {"id": "p1", "name": "Printer 1", "host": "192.0.2.11", "password": "reprap", "dwc_port": 8101},
+    {"id": "p2", "name": "Printer 2", "host": "192.0.2.12", "password": "reprap", "dwc_port": 8102}
+  ],
+  "firmware_packages_dir": "firmware",
+  "dwc_dir": "firmware/fly-e3-pro-v3/sd/www"
+}
